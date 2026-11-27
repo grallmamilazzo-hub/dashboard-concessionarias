@@ -1734,22 +1734,24 @@ body.readonly .kpi-card[onclick]:active{transform:scale(.98);transition:transfor
 // ── DATA ─────────────────────────────────────────────────────────────────────
 const FILIAIS = {
   FIAT:    ['Bauru','Botucatu','Jaú','Marília','Santos','Taguatinga'],
-  BYD:     ['Bauru','Marília','Botucatu','São José do Rio Preto','Araçatuba'],
+  BYD:     ['Bauru','Marília','Botucatu','São José do Rio Preto','Araçatuba','Jaú'],
   Peugeot: ['Bauru','Marília','Ribeirão Preto'],
   Jeep:    ['São José do Rio Preto','Barretos','Votuporanga'],
   Denza:   ['Ribeirão Preto'],
   VW:      ['Bauru','Orlândia'],
-  Leapmotor: ['Santos'],
+  Leapmotor: ['Santos','São José do Rio Preto'],
   Seminovos: ['São José do Rio Preto']
 };
 const METAS = {
   'FIAT|Bauru':20,'FIAT|Botucatu':14,'FIAT|Jaú':12,'FIAT|Marília':16,'FIAT|Santos':22,'FIAT|Taguatinga':10,
   'BYD|Bauru':12,'BYD|Marília':10,'BYD|Botucatu':9,'BYD|São José do Rio Preto':14,'BYD|Araçatuba':11,
+  'BYD|Jaú':10, // meta provisória (padrão) — confirmar com Flávio
   'Peugeot|Bauru':9,'Peugeot|Marília':8,'Peugeot|Ribeirão Preto':11,
   'Jeep|São José do Rio Preto':10,'Jeep|Barretos':8,'Jeep|Votuporanga':7,
   'Denza|Ribeirão Preto':6,
   'VW|Bauru':16,'VW|Orlândia':10,
   'Leapmotor|Santos':5,
+  'Leapmotor|São José do Rio Preto':10, // meta provisória (padrão) — confirmar com Flávio
   'Seminovos|São José do Rio Preto':10
 };
 
@@ -1769,6 +1771,7 @@ const GERENTES = {
   'BYD|São José do Rio Preto': 'Tarcísio',
   'BYD|Marília':          'Bossoni',
   'BYD|Araçatuba':        'Rodrigo',
+  'BYD|Jaú':              'Leonardo',
   'VW|Bauru':             'Danilo',
   'VW|Orlândia':          'Clovis',
   'Jeep|São José do Rio Preto': 'Everton',
@@ -1776,6 +1779,7 @@ const GERENTES = {
   'Jeep|Barretos':        'Clovis',
   'Denza|Ribeirão Preto': 'S/ Gerente',
   'Leapmotor|Santos':     'Rodrigo',
+  'Leapmotor|São José do Rio Preto': 'Silvia',
   'Seminovos|São José do Rio Preto': 'André Luis'
 };
 
@@ -1797,6 +1801,7 @@ const AGENTES = {
   'BYD|Araçatuba':                 'Amanda Batista de Moraes',
   'BYD|Botucatu':                  'Bianca Nunes',
   'BYD|São José do Rio Preto':     'Amanda Batista de Moraes',
+  'BYD|Jaú':                       'João Vinicius',
   // ── PEUGEOT / PSA ─────────────────────────────────────────────────────────
   'Peugeot|Bauru':                 'Rafael Peres',
   'Peugeot|Ribeirão Preto':        'Julia Rodrigues Madalena',
@@ -1812,6 +1817,7 @@ const AGENTES = {
   'VW|Orlândia':                   'Ana Beatriz Pereira Saugo',
   // ── LEAPMOTOR ────────────────────────────────────────────────────────────
   'Leapmotor|Santos':              'Isabela e Rafaela',
+  'Leapmotor|São José do Rio Preto': 'Cintia Gemaiel Zambello Guerra',
   // ── SEMINOVOS ────────────────────────────────────────────────────────────
   'Seminovos|São José do Rio Preto': 'Cintia Gemaiel Zambello Guerra'
 };
