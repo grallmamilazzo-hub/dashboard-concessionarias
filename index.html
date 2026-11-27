@@ -457,6 +457,7 @@ body.readonly .kpi-card[onclick]:active{transform:scale(.98);transition:transfor
 .fch-a{background:rgba(245,166,35,.16);color:var(--amber)}
 .fch-g{background:rgba(46,201,138,.14);color:var(--green)}
 .fch-star{color:#f5a623;margin-left:3px;font-size:13px;display:inline-block;width:13px}
+.fch-nc{color:var(--muted);font-size:11px;margin-left:3px;font-weight:400}
 .fch-meta{font-size:11px;color:var(--muted)}
 .fch-leg{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.6}
 .fch-leg b{color:var(--text);font-weight:700}
@@ -789,7 +790,7 @@ body.readonly .kpi-card[onclick]:active{transform:scale(.98);transition:transfor
           </div>
         </div>
         <div id="fch-body"><div class="fch-empty">Carregando…</div></div>
-        <div class="fch-leg"><b>CONVERSÃO</b> (vendas via lead ÷ leads): vermelho até 2,49% · amarelo 2,50–2,99% · verde a partir de 3% · ★ a partir de 5%. &nbsp;|&nbsp; <b>PARTICIPAÇÃO</b> (vendas via lead ÷ vendas da loja): vermelho abaixo de 20% · amarelo 20–24,99% · verde a partir de 25% · ★ a partir de 25,5%. &nbsp;|&nbsp; <b>ATRASO:</b> verde até 4,99% · vermelho a partir de 5%. &nbsp;|&nbsp; Clique em <b>VENDAS VIA LEAD</b> para ver as vendas.</div>
+        <div class="fch-leg"><b>VENDAS VIA LEAD:</b> total (não consideradas entre parênteses). &nbsp;|&nbsp; <b>CONVERSÃO</b> (somente consideradas ÷ leads): vermelho até 2,49% · amarelo 2,50–2,99% · verde a partir de 3% · ★ a partir de 5%. &nbsp;|&nbsp; <b>PARTICIPAÇÃO</b> (total via lead, incluindo não consideradas ÷ vendas da loja): vermelho abaixo de 20% · amarelo 20–24,99% · verde a partir de 25% · ★ a partir de 25,5%. &nbsp;|&nbsp; <b>ATRASO:</b> verde até 4,99% · vermelho a partir de 5%. &nbsp;|&nbsp; Clique em <b>VENDAS VIA LEAD</b> para ver as vendas.</div>
       </div>
     </div>
 
@@ -1313,7 +1314,7 @@ body.readonly .kpi-card[onclick]:active{transform:scale(.98);transition:transfor
       </div>
     </div>
     <div id="fch-step-form" style="display:none">
-      <div class="modal-sub">Informe os dados externos de cada loja. Vendas via lead vêm do dash (somente Consideradas) e ficam gravadas no fechamento. Deixe a linha inteira em branco para pular a loja.</div>
+      <div class="modal-sub">Informe os dados externos de cada loja. Vendas via lead vêm do dash — total, com as não consideradas entre parênteses — e ficam gravadas no fechamento. Deixe a linha inteira em branco para pular a loja.</div>
       <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px">
         <span style="font-size:12px;color:var(--muted)">Mês de referência</span>
         <select id="fch-form-mes" onchange="fchCarregarMes()"></select>
@@ -1321,7 +1322,7 @@ body.readonly .kpi-card[onclick]:active{transform:scale(.98);transition:transfor
       </div>
       <div class="fch-wrap" style="max-height:52vh;overflow-y:auto">
         <table class="fch-tb" id="fch-form-tb">
-          <thead><tr><th>Loja</th><th>Leads</th><th>Atrasados</th><th>Vendas totais</th><th>Vendas via lead (dash)</th></tr></thead>
+          <thead><tr><th>Loja</th><th>Leads</th><th>Atrasados</th><th>Vendas totais</th><th>Vendas via lead (dash) — total (não consid.)</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -4964,7 +4965,8 @@ function copyConc() {
 const ADMIN_PASSWORD = 'Milazzo@3251'; // senha admin do fechamento — altere aqui quando necessário
 let _fchDocs  = {};   // { 'AAAA-MM': {mes, lojas:{...}, lancadoEm} }
 let _fchMeses = [];   // meses fechados, mais recente primeiro
-let _fchLive  = {};   // vendas via lead (dash) do mês aberto no modal
+let _fchLive  = {};   // vendas via lead (dash) do mês aberto no modal — somente consideradas
+let _fchLiveNc = {};  // vendas via lead NÃO consideradas (fora da janela) do mês aberto no modal
 let _fchReq   = 0;    // controle de concorrência do carregamento do modal
 
 function _fchLojas(){
@@ -4978,6 +4980,7 @@ function _fchClsAtr(p){ return p==null?'':(p>=5?'fch-r':'fch-g'); }
 function _fchClsConv(p){ return p==null?'':(p<2.5?'fch-r':p<3?'fch-a':'fch-g'); }
 function _fchClsPart(p){ return p==null?'':(p<20?'fch-r':p<25?'fch-a':'fch-g'); }
 function _fchPill(p,cls,star){ return p==null?'—':`<span class="fch-pill ${cls}">${_fchFmt(p)}</span>${star?'<span class="fch-star" title="Destaque">★</span>':''}`; }
+function _fchVlTxt(tot,nc){ return tot.toLocaleString('pt-BR')+(nc>0?`<span class="fch-nc" title="Não consideradas (fora da janela)">(${nc.toLocaleString('pt-BR')})</span>`:''); }
 function _fchMesLbl(mes){
   const [y,m]=mes.split('-').map(Number);
   const l=new Date(y,m-1,1).toLocaleString('pt-BR',{month:'long',year:'numeric'});
@@ -5025,10 +5028,10 @@ function fchRender(){
     const ia=ordem.indexOf(a), ib=ordem.indexOf(b);
     return (ia<0?999:ia)-(ib<0?999:ib);
   });
-  const T={n:0,t:0,v:0,d:0};
+  const T={n:0,t:0,v:0,d:0,nc:0};
   const linha=(nome,o,cls,k,bc)=>{
-    const pA=_fchPct(o.t,o.n), pC=_fchPct(o.d,o.n), pP=_fchPct(o.d,o.v);
-    const dv=o.d.toLocaleString('pt-BR');
+    const pA=_fchPct(o.t,o.n), pC=_fchPct(o.d,o.n), pP=_fchPct(o.d+o.nc,o.v); // conversão: só consideradas · participação: total via lead
+    const dv=_fchVlTxt(o.d+o.nc,o.nc);
     const dCell=`<button class="fch-lnk" onclick="fchVendasLead('${encodeURIComponent(k)}')" title="Ver vendas via lead">${dv}</button>`;
     const pillS=(p,c,st)=>_fchPill(p,c,st)+(p!=null&&!st?'<span class="fch-nostar"></span>':''); // reserva o espaço da ★ para alinhar
     return `<tr class="${cls||''}"${bc?` style="--bc:${bc}"`:''}><td title="${nome}">${nome}</td><td>${o.n.toLocaleString('pt-BR')}</td><td>${o.v.toLocaleString('pt-BR')}</td><td>${dCell}</td><td>${pillS(pC,_fchClsConv(pC),pC!=null&&pC>=5)}</td><td>${pillS(pP,_fchClsPart(pP),pP!=null&&pP>=25.5)}</td><td class="fch-sep">${_fchPill(pA,_fchClsAtr(pA))}</td></tr>`;
@@ -5036,8 +5039,8 @@ function fchRender(){
   let rows='', ultMarca=null, zi=0;
   keys.forEach(k=>{
     const x=doc.lojas[k];
-    const o={n:+x.leads||0,t:+x.atrasados||0,v:+x.vendasTotais||0,d:+x.vendasLead||0};
-    T.n+=o.n; T.t+=o.t; T.v+=o.v; T.d+=o.d;
+    const o={n:+x.leads||0,t:+x.atrasados||0,v:+x.vendasTotais||0,d:+x.vendasLead||0,nc:+x.vendasLeadNc||0}; // meses antigos sem vendasLeadNc → 0
+    T.n+=o.n; T.t+=o.t; T.v+=o.v; T.d+=o.d; T.nc+=o.nc;
     const bc=(typeof COLORS!=='undefined'&&COLORS[x.marca])||'#888';
     if(x.marca!==ultMarca){
       rows+=`<tr class="fch-grp"><td colspan="7"><span style="background:${bc}"></span>${(typeof MLABELS!=='undefined'&&MLABELS[x.marca])||x.marca}</td></tr>`;
@@ -5046,11 +5049,12 @@ function fchRender(){
     rows+=linha(`${x.marca} · ${x.filial}`,o,'fch-row'+(zi++%2?' fch-z':''),k,bc);
   });
   rows+=linha('Total grupo',T,'fch-tot','');
-  const pA=_fchPct(T.t,T.n), pC=_fchPct(T.d,T.n), pP=_fchPct(T.d,T.v);
+  const pA=_fchPct(T.t,T.n), pC=_fchPct(T.d,T.n), pP=_fchPct(T.d+T.nc,T.v);
   const cor=c=>c==='fch-r'?'var(--red)':c==='fch-a'?'var(--amber)':c==='fch-g'?'var(--green)':'var(--text)';
   const kpi=(l,v,c,st)=>`<div class="fch-kpi"><div class="fch-kpi-l">${l}</div><div class="fch-kpi-v" style="color:${cor(c)}">${v}${st?'<span class="fch-star">★</span>':''}</div></div>`;
   body.innerHTML=`<div class="fch-kpis">${
     kpi('Leads no mês',T.n.toLocaleString('pt-BR'),'')+
+    kpi('Vendas via lead',_fchVlTxt(T.d+T.nc,T.nc),'')+
     kpi('Atraso / não atendidos',_fchFmt(pA),_fchClsAtr(pA))+
     kpi('Conversão de leads',_fchFmt(pC),_fchClsConv(pC),pC!=null&&pC>=5)+
     kpi('Participação nas vendas',_fchFmt(pP),_fchClsPart(pP),pP!=null&&pP>=25.5)
@@ -5065,9 +5069,13 @@ async function fchVendasLead(kEnc){
   const mes=document.getElementById('fch-mes').value||_fchMeses[0];
   const doc=_fchDocs[mes]; if(!doc) return;
   const nomeLoja=k?(()=>{const x=doc.lojas[k];return x?`${x.marca} · ${x.filial}`:k.replace('|',' · ');})():'Total grupo';
-  const gravado=k?(+(doc.lojas[k]&&doc.lojas[k].vendasLead)||0):Object.values(doc.lojas).reduce((s,x)=>s+(+x.vendasLead||0),0);
+  const _lojasSel=k?[doc.lojas[k]||{}]:Object.values(doc.lojas);
+  const comNc=_lojasSel.some(x=>x.vendasLeadNc!=null); // fechamento lançado já com não consideradas
+  const gravadoC=_lojasSel.reduce((s,x)=>s+(+x.vendasLead||0),0);
+  const gravadoNc=_lojasSel.reduce((s,x)=>s+(+x.vendasLeadNc||0),0);
+  const gravado=gravadoC+gravadoNc;
   document.getElementById('fch-vl-ttl').textContent=`Vendas via lead — ${nomeLoja}`;
-  document.getElementById('fch-vl-sub').textContent=`Fechamento: ${_fchMesLbl(mes)} · somente vendas consideradas (dentro da janela)`;
+  document.getElementById('fch-vl-sub').textContent=`Fechamento: ${_fchMesLbl(mes)} · `+(comNc?'consideradas e não consideradas':'somente vendas consideradas (fechamento lançado antes da contagem de não consideradas)');
   document.getElementById('fch-vl-summary').innerHTML='';
   document.getElementById('fch-vl-warn').innerHTML='';
   const list=document.getElementById('fch-vl-list');
@@ -5076,7 +5084,7 @@ async function fchVendasLead(kEnc){
   let vendas=[];
   try{
     const docs=await _getVendasFb();
-    vendas=docs.filter(v=>v.dentroJanela===true && typeof v.dtFat==='string' && v.dtFat.slice(0,7)===mes
+    vendas=docs.filter(v=>(comNc || v.dentroJanela===true) && typeof v.dtFat==='string' && v.dtFat.slice(0,7)===mes
       && (k ? (v.marca+'|'+v.filial)===k : !!doc.lojas[v.marca+'|'+v.filial]));
   }catch(e){
     console.error('Fechamento detalhe:',e);
@@ -5084,25 +5092,28 @@ async function fchVendasLead(kEnc){
     return;
   }
   const resg=vendas.filter(v=>v.isResgate===true).length;
+  const hojeNc=vendas.filter(v=>v.dentroJanela!==true).length;
+  const difere=vendas.length!==gravado || (comNc && hojeNc!==gravadoNc);
   document.getElementById('fch-vl-summary').innerHTML=[
-    {l:'Gravado no fechamento',v:gravado,c:'var(--accent)'},
-    {l:'Hoje no dash',v:vendas.length,c:vendas.length===gravado?'var(--green)':'var(--amber)'},
+    {l:'Gravado no fechamento',v:comNc?_fchVlTxt(gravado,gravadoNc):gravado,c:'var(--accent)'},
+    {l:'Hoje no dash',v:comNc?_fchVlTxt(vendas.length,hojeNc):vendas.length,c:difere?'var(--amber)':'var(--green)'},
+    ...(comNc?[{l:'Não consideradas',v:hojeNc,c:'var(--red)'}]:[]),
     {l:'Resgates',v:resg,c:'var(--accent2)'}
   ].map(x=>`<div style="flex:1;min-width:110px;background:var(--bg3);border-radius:8px;padding:9px 12px">
     <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">${x.l}</div>
     <div style="font-size:18px;font-weight:600;font-family:var(--mono);color:${x.c}">${x.v}</div></div>`).join('');
-  if(vendas.length!==gravado){
+  if(difere){
     document.getElementById('fch-vl-warn').innerHTML=`<div class="fch-vl-warn">⚠️ O número do fechamento (${gravado}) foi gravado em ${_fchQuando(doc.lancadoEm)||'data do lançamento'}. Desde então houve alteração nas vendas do mês — hoje o dash mostra ${vendas.length}. Para atualizar, relance o fechamento.</div>`;
   }
   if(!vendas.length){
-    list.innerHTML='<div style="text-align:center;padding:30px;color:var(--muted);font-size:13px">Nenhuma venda considerada encontrada hoje para este mês.</div>';
+    list.innerHTML='<div style="text-align:center;padding:30px;color:var(--muted);font-size:13px">Nenhuma venda via lead encontrada hoje para este mês.</div>';
     return;
   }
   const fData=d=>d?d.split('-').reverse().join('/'):'—';
   const item=v=>`<div class="fch-vl-item">
       <span style="font-family:var(--mono);font-size:11px;background:var(--bg3);border:1px solid var(--border2);border-radius:4px;padding:1px 6px;color:var(--text);align-self:start">${v.cod||'s/ cód.'}</span>
       <div><div style="color:var(--text);font-weight:600">${v.vendedorFaturou||'—'}</div>
-        <div style="color:var(--muted);font-size:11px;margin-top:2px">${_pmLbl(v.midia||'Não informada')}${v.isResgate===true?' · <span style="color:var(--accent2)">🔄 Resgate</span>':''}</div></div>
+        <div style="color:var(--muted);font-size:11px;margin-top:2px">${_pmLbl(v.midia||'Não informada')}${v.isResgate===true?' · <span style="color:var(--accent2)">🔄 Resgate</span>':''}${v.dentroJanela!==true?' · <span class="venda-status vs-nc" style="font-size:10px">Não consid.</span>':''}</div></div>
       <span style="font-family:var(--mono);color:var(--muted);font-size:11px">${fData(v.dtFat)}</span>
     </div>`;
   vendas.sort((a,b)=>(a.dtFat||'').localeCompare(b.dtFat||''));
@@ -5162,17 +5173,19 @@ async function fchCarregarMes(){
   document.getElementById('fch-form-err').textContent='';
   tb.innerHTML='<tr><td colspan="5" class="fch-empty">Carregando…</td></tr>';
   const req=++_fchReq; // ignora respostas antigas se o mês for trocado durante o carregamento
-  const live={};
+  const live={}, liveNc={};
   try{
     const docs=await _getVendasFb();
     docs.forEach(v=>{
-      if(v.dentroJanela===true && typeof v.dtFat==='string' && v.dtFat.slice(0,7)===mes){
-        const k=v.marca+'|'+v.filial; live[k]=(live[k]||0)+1;
+      if(typeof v.dtFat==='string' && v.dtFat.slice(0,7)===mes){
+        const k=v.marca+'|'+v.filial;
+        if(v.dentroJanela===true) live[k]=(live[k]||0)+1;
+        else liveNc[k]=(liveNc[k]||0)+1;
       }
     });
   }catch(e){ console.error('Fechamento vendas:',e); }
   if(req!==_fchReq) return;
-  _fchLive=live;
+  _fchLive=live; _fchLiveNc=liveNc;
   const exist=_fchDocs[mes];
   meta.textContent=exist?`Já lançado em ${_fchQuando(exist.lancadoEm)} — salvar substitui`:'Ainda não lançado';
   tb.innerHTML=_fchLojas().map(l=>{
@@ -5182,7 +5195,7 @@ async function fchCarregarMes(){
       <td><input class="fch-in" type="number" min="0" step="1" data-f="leads" value="${val('leads')}"></td>
       <td><input class="fch-in" type="number" min="0" step="1" data-f="atrasados" value="${val('atrasados')}"></td>
       <td><input class="fch-in" type="number" min="0" step="1" data-f="vendasTotais" value="${val('vendasTotais')}"></td>
-      <td style="color:var(--muted)">${_fchLive[l.key]||0}</td></tr>`;
+      <td style="color:var(--muted)">${_fchVlTxt((_fchLive[l.key]||0)+(_fchLiveNc[l.key]||0),_fchLiveNc[l.key]||0)}</td></tr>`;
   }).join('');
 }
 async function fchSalvar(){
@@ -5201,12 +5214,12 @@ async function fchSalvar(){
     if(vazios===3) continue; // loja pulada
     const nome=`${l.marca} · ${l.filial}`;
     if(vazios>0){ err.textContent=`${nome}: preencha os três campos ou deixe a linha inteira em branco.`; return; }
-    const n=Number(raw.leads), t=Number(raw.atrasados), v=Number(raw.vendasTotais), d=_fchLive[l.key]||0;
+    const n=Number(raw.leads), t=Number(raw.atrasados), v=Number(raw.vendasTotais), d=_fchLive[l.key]||0, dnc=_fchLiveNc[l.key]||0;
     if(![n,t,v].every(x=>Number.isInteger(x)&&x>=0)){ err.textContent=`${nome}: use apenas números inteiros, sem negativos.`; return; }
     if(n<=0){ err.textContent=`${nome}: o total de leads precisa ser maior que zero.`; return; }
     if(t>n){ err.textContent=`${nome}: atrasados (${t}) não podem passar do total de leads (${n}).`; return; }
-    if(v<d){ err.textContent=`${nome}: vendas totais (${v}) não podem ser menores que as vendas via lead do dash (${d}).`; return; }
-    lojas[l.key]={marca:l.marca,filial:l.filial,leads:n,atrasados:t,vendasTotais:v,vendasLead:d};
+    if(v<d+dnc){ err.textContent=`${nome}: vendas totais (${v}) não podem ser menores que as vendas via lead do dash (${d+dnc}).`; return; }
+    lojas[l.key]={marca:l.marca,filial:l.filial,leads:n,atrasados:t,vendasTotais:v,vendasLead:d,vendasLeadNc:dnc}; // vendasLead = só consideradas (conversão) · vendasLeadNc = fora da janela
   }
   if(!Object.keys(lojas).length){ err.textContent='Preencha ao menos uma loja.'; return; }
   const btn=document.getElementById('fch-save-btn');
